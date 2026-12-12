@@ -1,0 +1,76 @@
+CREATE DATABASE IF NOT EXISTS placement_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE placement_tracker;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  mobile VARCHAR(20) NOT NULL,
+  college VARCHAR(150) NOT NULL,
+  department VARCHAR(100) NOT NULL,
+  course VARCHAR(100) NOT NULL,
+  graduation_year SMALLINT UNSIGNED NOT NULL,
+  role ENUM('student','admin') NOT NULL DEFAULT 'student',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_users_role(role), INDEX idx_users_name(full_name)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  company_name VARCHAR(150) NOT NULL,
+  job_title VARCHAR(150) NOT NULL,
+  description TEXT NOT NULL,
+  minimum_cgpa DECIMAL(3,2) NOT NULL,
+  ctc VARCHAR(80) NOT NULL,
+  location VARCHAR(150) NOT NULL,
+  required_skills TEXT,
+  eligibility TEXT,
+  deadline DATE NOT NULL,
+  status ENUM('Open','Closed') NOT NULL DEFAULT 'Open',
+  created_by INT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_jobs_creator FOREIGN KEY(created_by) REFERENCES users(id) ON DELETE RESTRICT,
+  INDEX idx_jobs_status_deadline(status,deadline), INDEX idx_jobs_company(company_name)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS applications (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  job_id INT UNSIGNED NOT NULL,
+  status ENUM('Applied','Under Review','Shortlisted','Interview Scheduled','Selected','Rejected') NOT NULL DEFAULT 'Applied',
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_app_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_app_job FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE,
+  CONSTRAINT uq_user_job UNIQUE(user_id,job_id),
+  INDEX idx_app_status(status), INDEX idx_app_date(applied_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL UNIQUE,
+  original_filename VARCHAR(255) NOT NULL,
+  stored_filename VARCHAR(255) NOT NULL UNIQUE,
+  file_path VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(120) NOT NULL,
+  file_size INT UNSIGNED NOT NULL,
+  uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_resume_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS application_status_history (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  old_status VARCHAR(40) NOT NULL,
+  new_status VARCHAR(40) NOT NULL,
+  changed_by INT UNSIGNED NOT NULL,
+  changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  remarks VARCHAR(500),
+  CONSTRAINT fk_history_application FOREIGN KEY(application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_user FOREIGN KEY(changed_by) REFERENCES users(id) ON DELETE RESTRICT,
+  INDEX idx_history_app(application_id,changed_at)
+) ENGINE=InnoDB;

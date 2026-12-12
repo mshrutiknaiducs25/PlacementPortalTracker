@@ -1,0 +1,2 @@
+const r=require("express").Router(),c=require("../controllers/jobController"),{asyncHandler}=require("../utils/helpers"),{requireAdmin}=require("../middleware/adminMiddleware");
+r.get("/",asyncHandler(c.listJobs));r.get("/:id",asyncHandler(c.getJob));r.post("/",requireAdmin,asyncHandler(c.createJob));r.put("/:id",requireAdmin,asyncHandler(c.updateJob));r.delete("/:id",requireAdmin,asyncHandler(c.deleteJob));module.exports=r;

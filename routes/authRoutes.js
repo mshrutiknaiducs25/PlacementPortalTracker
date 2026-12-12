@@ -1,0 +1,14 @@
+const router=require("express").Router();
+const c=require("../controllers/authController");
+const {registerRules}=require("../utils/validators");
+const {asyncHandler}=require("../utils/helpers");
+const {requireAuth}=require("../middleware/authMiddleware");
+const rateLimit=require("express-rate-limit");
+const crypto=require("crypto");
+const loginLimit=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:true,legacyHeaders:false,message:{message:"Too many login attempts. Try again in 15 minutes."}});
+router.get("/csrf",(req,res)=>{req.session.csrfToken=crypto.randomBytes(32).toString("hex");res.json({token:req.session.csrfToken});});
+router.post("/register",registerRules,asyncHandler(c.register));
+router.post("/login",loginLimit,asyncHandler(c.login));
+router.post("/logout",asyncHandler(c.logout));
+router.get("/me",requireAuth,c.me);
+module.exports=router;

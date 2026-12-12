@@ -1,0 +1,2 @@
+const r=require("express").Router(),c=require("../controllers/applicationController"),{asyncHandler}=require("../utils/helpers"),{requireAdmin}=require("../middleware/adminMiddleware"),{requireStudent}=require("../middleware/studentMiddleware");
+r.post("/",requireStudent,asyncHandler(c.apply));r.get("/my",requireStudent,asyncHandler(c.myApplications));r.get("/",requireAdmin,asyncHandler(c.allApplications));r.get("/:id",asyncHandler(c.getApplication));r.patch("/:id/status",requireAdmin,asyncHandler(c.updateStatus));module.exports=r;
